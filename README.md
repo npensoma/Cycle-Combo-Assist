@@ -37,7 +37,7 @@ https://github.com/npensoma/Cycle-Combo-Assist/tree/main
 
 
 나보다 AI 바이브 코딩 잘 하는 챈붕이들 많을테니
-개조 및 수정 환영이니깐 빌드py 파일 필요하면 편하게 댓글 달아줘
+개조 및 수정 환영
 
 
 
