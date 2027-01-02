@@ -49,7 +49,7 @@ PROFILE_FILE = os.path.join(SAVE_DIR, "combo_profiles.json")
 SETTINGS_FILE = os.path.join(SAVE_DIR, "app_settings.json")
 STATS_FILE = os.path.join(SAVE_DIR, "combo_stats.json")
 ICON_FILE = os.path.join(SAVE_DIR, "app_icon.ico")
-APP_VERSION = "1.2.2"
+APP_VERSION = "1.3.1"
 UPDATE_VERSION_URL = "https://raw.githubusercontent.com/npensoma/Cycle-Combo-Assist/main/version.json"
 UPDATE_SCRIPT_URL = "https://raw.githubusercontent.com/npensoma/Cycle-Combo-Assist/main/main.py"
 
@@ -125,6 +125,18 @@ def combo_to_text(items):
     return ", ".join(out)
 
 
+PAD_TOKENS = {
+    "lb": "LB", "rb": "RB", "lt": "LT", "rt": "RT",
+    "ls": "LS", "rs": "RS", "view": "VIEW", "menu": "MENU",
+    "l1": "L1", "r1": "R1", "l2": "L2", "r2": "R2",
+    "l3": "L3", "r3": "R3", "share": "SHARE", "opt": "OPT",
+    "up": "UP", "down": "DOWN", "left": "LEFT", "right": "RIGHT",
+    "cross": "✕", "circle": "○", "square": "□", "triangle": "△",
+    "✕": "✕", "○": "○", "□": "□", "△": "△",
+}
+PS_SYM_TO_KEY = {"✕": "cross", "○": "circle", "□": "square", "△": "triangle"}
+
+
 def parse_combo(value):
     if not isinstance(value, str) or not value.strip():
         raise ValueError("콤보 내용이 비어 있습니다.")
@@ -132,7 +144,8 @@ def parse_combo(value):
     for part in value.split(","):
         part = part.strip()
         m = re.fullmatch(r"(?:평타|좌클릭|좌)(?:x(\d+))?", part, re.I)
-        h = re.fullmatch(r"([a-zA-Z0-9])(?:\s*(?:꾹|홀드))+", part, re.I)
+        hp = re.fullmatch(r"([a-zA-Z0-9]+|[✕○□△])(?:\s*(?:꾹|홀드))+", part, re.I)
+        low = part.lower()
         if m:
             n = int(m.group(1) or 1)
             if not 1 <= n <= 100:
@@ -140,11 +153,20 @@ def parse_combo(value):
             result.append({"key": "mouse", "count": n, "name": "평타"})
         elif part == "평꾹":
             result.append({"key": "hold", "count": 1, "name": "평꾹"})
-        elif h:
-            k = h.group(1).lower()
-            result.append({"key": f"hold:{k}", "count": 1, "name": f"{k.upper()} 꾹"})
+        elif hp:
+            tok = hp.group(1).lower()
+            if tok in PAD_TOKENS:
+                key_id = PS_SYM_TO_KEY.get(tok, tok)
+                result.append({"key": f"hold:{key_id}", "count": 1, "name": f"{PAD_TOKENS[tok]} 꾹"})
+            elif len(tok) == 1 and tok.isalnum():
+                result.append({"key": f"hold:{tok}", "count": 1, "name": f"{tok.upper()} 꾹"})
+            else:
+                raise ValueError(f"'{part}' 항목을 이해할 수 없습니다.")
+        elif low in PAD_TOKENS:
+            key_id = PS_SYM_TO_KEY.get(low, low)
+            result.append({"key": key_id, "count": 1, "name": PAD_TOKENS[low]})
         elif re.fullmatch(r"[a-zA-Z0-9]", part):
-            result.append({"key": part.lower(), "count": 1, "name": part.upper()})
+            result.append({"key": low, "count": 1, "name": part.upper()})
         else:
             raise ValueError(f"'{part}' 항목을 이해할 수 없습니다.")
     return result
@@ -168,6 +190,7 @@ class ComboEngine:
         self.current_profile = None  # tuple (game, name) or None
         self.overlay_wanted = False
         self.overlay_running = False
+        self.gamepad_name = ""
         self.input_queue = queue.Queue()
 
         self.settings = DEFAULT_SETTINGS.copy()
@@ -2733,9 +2756,12 @@ MAIN_HTML = r"""<!DOCTYPE html>
   <header class="topbar">
     <div class="brand">
       <h1>사이클</h1>
-      <span>콤보 어시스트 v1.2</span>
+      <span>콤보 어시스트 v1.3</span>
     </div>
-    <div id="statusPill" class="status-pill"><span class="dot"></span><span id="statusText">실시간 감지 중</span></div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <div id="padPill" class="status-pill hidden" style="background:rgba(124,140,255,0.16);color:#A8B4FF;border-color:rgba(124,140,255,0.38);">🎮 패드</div>
+      <div id="statusPill" class="status-pill"><span class="dot"></span><span id="statusText">실시간 감지 중</span></div>
+    </div>
   </header>
 
   <nav class="nav" role="tablist">
@@ -2812,6 +2838,19 @@ MAIN_HTML = r"""<!DOCTYPE html>
         <button class="btn" onclick="edAddKey(true)">키 꾹</button>
         <button class="btn" onclick="edAddMouse()">평타</button>
         <button class="btn" onclick="edAddHold()">평꾹</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:var(--fill);border:1px solid var(--line);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:12.5px;font-weight:700;color:var(--quiet);">🎮 패드 버튼 빠른 추가</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button class="btn sm primary" id="padTabXbox" onclick="switchPadPalette('xbox')">Xbox</button>
+            <button class="btn sm" id="padTabPs" onclick="switchPadPalette('ps')">PlayStation</button>
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--quiet);margin-left:4px;cursor:pointer;">
+              <input type="checkbox" id="padHoldToggle"> 꾹
+            </label>
+          </div>
+        </div>
+        <div id="padBtnGrid" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
       </div>
       <div class="list" id="edList"></div>
       <div class="form-row" style="justify-content:flex-end;">
@@ -2955,7 +2994,7 @@ MAIN_HTML = r"""<!DOCTYPE html>
       <div class="card-head">
         <div>
           <h3 class="card-title">프로그램 업데이트</h3>
-          <div class="card-sub" id="updStatusText">현재 버전 v1.2.2 · GitHub 자동 확인 지원</div>
+          <div class="card-sub" id="updStatusText">현재 버전 v1.3.1 · GitHub 자동 확인 지원</div>
         </div>
         <div style="display:flex;gap:8px;">
           <button class="btn sm" onclick="checkUpdateUI(false)">업데이트 확인</button>
@@ -3087,6 +3126,16 @@ function renderState(s) {
       if (hero) hero.style.background = "";
     }
   }
+  const pp = document.getElementById("padPill");
+  if (pp) {
+    if (s.gamepad_name) {
+      pp.classList.remove("hidden");
+      const sn = s.gamepad_name.length > 16 ? s.gamepad_name.slice(0, 16) + "…" : s.gamepad_name;
+      pp.textContent = `🎮 ${sn}`;
+    } else {
+      pp.classList.add("hidden");
+    }
+  }
   document.getElementById("statusPill").classList.toggle("paused", s.paused);
   document.getElementById("statusText").textContent = s.paused ? "일시정지" : "실시간 감지 중";
   document.getElementById("heroProfile").textContent = s.profile ? `${s.profile[0]}  /  ${s.profile[1]}` : "기본 콤보";
@@ -3191,6 +3240,49 @@ function edAddMouse() {
   renderEditor();
 }
 function edAddHold() { editorWork.push({ key: "hold", count: 1, name: "평꾹" }); renderEditor(); }
+
+const PAD_PALETTES = {
+  xbox: [
+    ["a","A"],["b","B"],["x","X"],["y","Y"],
+    ["lb","LB"],["rb","RB"],["lt","LT"],["rt","RT"],
+    ["ls","LS"],["rs","RS"],["view","VIEW"],["menu","MENU"],
+    ["up","↑"],["down","↓"],["left","←"],["right","→"]
+  ],
+  ps: [
+    ["cross","✕"],["circle","○"],["square","□"],["triangle","△"],
+    ["l1","L1"],["r1","R1"],["l2","L2"],["r2","R2"],
+    ["l3","L3"],["r3","R3"],["share","SHARE"],["opt","OPT"],
+    ["up","↑"],["down","↓"],["left","←"],["right","→"]
+  ],
+};
+let curPadPalette = "xbox";
+function switchPadPalette(mode) {
+  curPadPalette = mode === "ps" ? "ps" : "xbox";
+  document.getElementById("padTabXbox").classList.toggle("primary", curPadPalette === "xbox");
+  document.getElementById("padTabPs").classList.toggle("primary", curPadPalette === "ps");
+  const grid = document.getElementById("padBtnGrid");
+  if (!grid) return;
+  grid.innerHTML = "";
+  const labelMap = { up:"UP", down:"DOWN", left:"LEFT", right:"RIGHT" };
+  PAD_PALETTES[curPadPalette].forEach(([keyId, label]) => {
+    const b = document.createElement("button");
+    b.className = "btn sm";
+    b.textContent = label;
+    b.style.minWidth = "44px";
+    b.onclick = () => {
+      const hold = document.getElementById("padHoldToggle").checked;
+      const disp = labelMap[keyId] || label;
+      editorWork.push({
+        key: hold ? `hold:${keyId}` : keyId,
+        count: 1,
+        name: hold ? `${disp} 꾹` : disp,
+      });
+      renderEditor();
+    };
+    grid.appendChild(b);
+  });
+}
+setTimeout(() => switchPadPalette("xbox"), 80);
 function edClear() { editorWork = []; renderEditor(); }
 async function edApply() {
   const res = await api().apply_editor_combo(editorWork);
@@ -3561,6 +3653,126 @@ window.addEventListener("pywebviewready", () => { tick(); setInterval(tick, 70);
 """
 
 
+def _is_ps_pad(name):
+    n = str(name or "").lower()
+    return any(k in n for k in ("dualsense", "dualshock", "ps4", "ps5", "playstation", "wireless controller"))
+
+
+def start_gamepad_thread(engine: ComboEngine):
+    """Xbox(XInput) & PlayStation(DualShock 4 / DualSense) 패드 입력을 실시간 감지합니다."""
+    def gp_loop():
+        import time
+        try:
+            os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+            import pygame  # type: ignore
+        except ImportError:
+            return
+        try:
+            pygame.init()
+            pygame.joystick.init()
+        except Exception:
+            return
+
+        active_joy = None
+        prev_btns = set()
+        prev_hat = (0, 0)
+        prev_trig = {"lt": False, "rt": False}
+
+        xbox_map = {
+            0: "a", 1: "b", 2: "x", 3: "y",
+            4: "lb", 5: "rb", 6: "view", 7: "menu",
+            8: "ls", 9: "rs",
+            11: "up", 12: "down", 13: "left", 14: "right",
+        }
+        ps_map = {
+            0: "cross", 1: "circle", 2: "square", 3: "triangle",
+            4: "share", 6: "opt", 7: "l3", 8: "r3",
+            9: "l1", 10: "r1",
+            11: "up", 12: "down", 13: "left", 14: "right",
+        }
+
+        while not engine.closing:
+            try:
+                pygame.event.pump()
+                cnt = pygame.joystick.get_count()
+                if cnt == 0:
+                    if active_joy is not None:
+                        active_joy = None
+                        prev_btns.clear()
+                        prev_hat = (0, 0)
+                        prev_trig = {"lt": False, "rt": False}
+                        engine.gamepad_name = ""
+                    time.sleep(0.5)
+                    continue
+
+                if active_joy is None:
+                    active_joy = pygame.joystick.Joystick(0)
+                    active_joy.init()
+                    engine.gamepad_name = active_joy.get_name() or "Gamepad"
+
+                is_ps = _is_ps_pad(engine.gamepad_name)
+                bmap = ps_map if is_ps else xbox_map
+                l_trig_key = "l2" if is_ps else "lt"
+                r_trig_key = "r2" if is_ps else "rt"
+
+                cur_btns = set()
+                for bi in range(active_joy.get_numbuttons()):
+                    if active_joy.get_button(bi):
+                        cur_btns.add(bi)
+                for bi in cur_btns - prev_btns:
+                    tok = bmap.get(bi)
+                    if tok:
+                        engine.input_queue.put(("key_press", tok))
+                for bi in prev_btns - cur_btns:
+                    tok = bmap.get(bi)
+                    if tok:
+                        engine.input_queue.put(("key_release", tok))
+                prev_btns = cur_btns
+
+                if active_joy.get_numhats() > 0:
+                    hx, hy = active_joy.get_hat(0)
+                    phx, phy = prev_hat
+                    for cond, kind, tok in (
+                        (hy == 1 and phy != 1, "key_press", "up"),
+                        (hy != 1 and phy == 1, "key_release", "up"),
+                        (hy == -1 and phy != -1, "key_press", "down"),
+                        (hy != -1 and phy == -1, "key_release", "down"),
+                        (hx == -1 and phx != -1, "key_press", "left"),
+                        (hx != -1 and phx == -1, "key_release", "left"),
+                        (hx == 1 and phx != 1, "key_press", "right"),
+                        (hx != 1 and phx == 1, "key_release", "right"),
+                    ):
+                        if cond:
+                            engine.input_queue.put((kind, tok))
+                    prev_hat = (hx, hy)
+
+                if active_joy.get_numaxes() >= 6:
+                    l_ax = 4 if is_ps else 2
+                    r_ax = 5
+                    lv = active_joy.get_axis(l_ax)
+                    rv = active_joy.get_axis(r_ax)
+                    l_down = lv > 0.35 if not prev_trig["lt"] else lv > 0.15
+                    r_down = rv > 0.35 if not prev_trig["rt"] else rv > 0.15
+                    if l_down and not prev_trig["lt"]:
+                        engine.input_queue.put(("key_press", l_trig_key))
+                    elif not l_down and prev_trig["lt"]:
+                        engine.input_queue.put(("key_release", l_trig_key))
+                    if r_down and not prev_trig["rt"]:
+                        engine.input_queue.put(("key_press", r_trig_key))
+                    elif not r_down and prev_trig["rt"]:
+                        engine.input_queue.put(("key_release", r_trig_key))
+                    prev_trig["lt"] = l_down
+                    prev_trig["rt"] = r_down
+            except Exception:
+                active_joy = None
+                engine.gamepad_name = ""
+                time.sleep(0.5)
+                continue
+            time.sleep(0.016)
+
+    threading.Thread(target=gp_loop, daemon=True).start()
+
+
 def start_listeners(engine: ComboEngine):
     def key_name(k):
         try:
@@ -3602,6 +3814,7 @@ def start_listeners(engine: ComboEngine):
                 continue
 
     threading.Thread(target=worker, daemon=True).start()
+    start_gamepad_thread(engine)
     ml = mouse.Listener(on_click=on_click, daemon=True)
     kl = keyboard.Listener(on_press=on_key_press, on_release=on_key_release, daemon=True)
     ml.start()
@@ -3651,7 +3864,7 @@ def main():
     ml, kl = start_listeners(engine)
     start_overlay_thread(engine)
 
-    win_title = "사이클 콤보 어시스트 v1.2"
+    win_title = "사이클 콤보 어시스트 v1.3"
     main_win = webview.create_window(
         win_title,
         html=MAIN_HTML,
