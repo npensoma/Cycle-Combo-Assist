@@ -4,6 +4,7 @@
 게임 중 콤보 순서와 진행률을 실시간으로 보여 주는 **초경량 · 네온 글래스 오버레이 보조 프로그램**입니다.  
 입력을 자동으로 실행하지 않으며, 사용자의 실제 키보드·마우스 입력을 감지해 안내만 합니다.
 
+꼭! bat 파일을 관리자 권한으로 실행 해주세요!
 
 <img width="960" height="724" alt="preview_v1 6_captioned" src="https://github.com/user-attachments/assets/17495512-3f6a-48ba-b803-d86276f3e9b4" />
 
