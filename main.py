@@ -20,7 +20,10 @@ except ImportError:
         "pynput이 설치되어 있지 않습니다.\n터미널에서 아래 명령어를 실행한 뒤 다시 켜 주세요:\n  pip install pywebview pynput"
     )
 
-import tkinter as tk
+try:
+    import tkinter as tk
+except ImportError:
+    tk = None
 
 # ============================================================
 # 사이클 콤보 어시스트 v1.0 (Web UI Edition)
@@ -1271,6 +1274,8 @@ def _try_run_pyside_overlay(engine):
 def start_overlay_thread(engine: ComboEngine):
     """PySide6(Qt6)가 설치되어 있으면 32비트 진짜 네온 글로우 오버레이를 띄우고, 없으면 Tkinter로 폴백합니다."""
     if _try_run_pyside_overlay(engine):
+        return
+    if tk is None:
         return
     CHROMA = "#010203"
 
