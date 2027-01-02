@@ -9,7 +9,10 @@
 </p>
 
 ---
-<img width="640" height="290" alt="preview" src="https://github.com/user-attachments/assets/eba8bd71-d105-42dc-b7d7-92dc1a5cab58" />
+
+<img width="660" height="310" alt="preview-2" src="https://github.com/user-attachments/assets/b9461c10-0e71-4ef6-a172-6f0341eac3ea" />
+
+
 ## ✨ 주요 기능
 
 - **네온 글래스 웹 UI (`pywebview`)** — 둥근 유리 카드 · 6종 색상 프리셋(**로즈 기본 테마**) · 컬러 피커 직접 커스터마이징
