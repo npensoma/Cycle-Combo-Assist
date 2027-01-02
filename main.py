@@ -49,7 +49,7 @@ PROFILE_FILE = os.path.join(SAVE_DIR, "combo_profiles.json")
 SETTINGS_FILE = os.path.join(SAVE_DIR, "app_settings.json")
 STATS_FILE = os.path.join(SAVE_DIR, "combo_stats.json")
 ICON_FILE = os.path.join(SAVE_DIR, "app_icon.ico")
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 UPDATE_VERSION_URL = "https://raw.githubusercontent.com/npensoma/Cycle-Combo-Assist/main/version.json"
 UPDATE_SCRIPT_URL = "https://raw.githubusercontent.com/npensoma/Cycle-Combo-Assist/main/main.py"
 
@@ -85,6 +85,7 @@ DEFAULT_SETTINGS = {
     "overlay_show_sequence": True,
     "overlay_show_progress": True,
     "overlay_style": "dock",  # "dock" | "ribbon" | "ring"
+    "ui_skin": "default",  # "default" | "scifi" | "light" | "pixel" | "wood"
     "last_game": "",
     "last_combo": "",
     "ui_accent": "#FF7A9E",
@@ -954,22 +955,54 @@ def _try_run_pyside_overlay(engine):
             mode = self.last_style or "dock"
             w, h = self.width(), self.height()
 
-            ac = qcol(st.get("ui_accent", "#F4F5F7"))
-            bg = qcol(st.get("ui_bg", "#0B0D14"))
-            cd = qcol(st.get("ui_card", "#161A26"))
-            rim = mix_qcol(ac, QColor(125, 205, 255), 0.35) if (ac.red() + ac.green() + ac.blue()) > 640 else ac
-            on_ac = qcol(hex_contrast(st.get("ui_accent", "#F4F5F7")))
-            dot_c = QColor(145, 151, 164) if s["paused"] else QColor(61, 232, 160)
-            surf_top = mix_qcol(cd, QColor(255, 255, 255), 0.14, 214)
-            surf_bot = mix_qcol(bg, QColor(8, 12, 22), 0.48, 224)
+            skin = str(st.get("ui_skin", "default") or "default").lower()
+            if skin == "scifi":
+                ac, bg, cd, rim = QColor("#00E5FF"), QColor("#070D14"), QColor("#0E1A28"), QColor("#00E5FF")
+                on_ac = QColor("#051018")
+                txt_main = QColor("#E8F8FF")
+                surf_top = QColor(18, 34, 52, 226)
+                surf_bot = QColor(7, 13, 20, 236)
+                dock_r, tile_r = 6, 4
+            elif skin == "light":
+                ac, bg, cd, rim = QColor("#FF6B94"), QColor("#ECEFF5"), QColor("#FFFFFF"), QColor("#CBD4E3")
+                on_ac = QColor("#FFFFFF")
+                txt_main = QColor("#1A1E28")
+                surf_top = QColor(255, 255, 255, 236)
+                surf_bot = QColor(238, 241, 248, 240)
+                dock_r, tile_r = 24, 13
+            elif skin == "pixel":
+                ac, bg, cd, rim = QColor("#FF5D8F"), QColor("#120E1D"), QColor("#241B38"), QColor("#FFD166")
+                on_ac = QColor("#120E1D")
+                txt_main = QColor("#FFF8E7")
+                surf_top = QColor(36, 27, 56, 242)
+                surf_bot = QColor(18, 14, 29, 248)
+                dock_r, tile_r = 0, 0
+            elif skin == "wood":
+                ac, bg, cd, rim = QColor("#E5A95C"), QColor("#23160E"), QColor("#432B1B"), QColor("#C88E4A")
+                on_ac = QColor("#21130A")
+                txt_main = QColor("#F7ECDC")
+                surf_top = QColor(74, 48, 30, 238)
+                surf_bot = QColor(36, 22, 13, 246)
+                dock_r, tile_r = 14, 9
+            else:
+                ac = qcol(st.get("ui_accent", "#FF7A9E"))
+                bg = qcol(st.get("ui_bg", "#120B0E"))
+                cd = qcol(st.get("ui_card", "#1F1419"))
+                rim = mix_qcol(ac, QColor(125, 205, 255), 0.35) if (ac.red() + ac.green() + ac.blue()) > 640 else ac
+                on_ac = qcol(hex_contrast(st.get("ui_accent", "#FF7A9E")))
+                txt_main = QColor(246, 248, 252)
+                surf_top = mix_qcol(cd, QColor(255, 255, 255), 0.14, 214)
+                surf_bot = mix_qcol(bg, QColor(8, 12, 22), 0.48, 224)
+                dock_r, tile_r = 24, 13
+            dot_c = QColor(145, 151, 164) if s["paused"] else (QColor("#8AD97B") if skin == "wood" else QColor(61, 232, 160))
             seq = s["sequence"]
             prog = max(0, min(100, int(s["progress"])))
 
             if mode == "dock":
                 # ===== 기본 버전: 32비트 진짜 네온 글래스 도크 =====
                 box = QRectF(18 * sc, 18 * sc, w - 36 * sc, h - 36 * sc)
-                glow_round_rect(p, box, 24 * sc, rim, layers=5)
-                glass_rect(p, box, 24 * sc, surf_top, surf_bot, rim, 165, 1.4 * sc)
+                glow_round_rect(p, box, dock_r * sc, rim, layers=5)
+                glass_rect(p, box, dock_r * sc, surf_top, surf_bot, rim, 195 if skin == 'pixel' else 165, (2.2 if skin == 'pixel' else 1.4) * sc)
 
                 # 상단 헤어라인 진행률 바
                 if st.get("overlay_show_progress", True):
@@ -992,7 +1025,7 @@ def _try_run_pyside_overlay(engine):
                 p.drawEllipse(QPointF(box.left() + 22 * sc, cy), 4 * sc, 4 * sc)
 
                 if st.get("overlay_show_cycle", True):
-                    p.setPen(QColor(246, 248, 252))
+                    p.setPen(txt_main)
                     p.setFont(QFont("Malgun Gothic", 16 * sc, QFont.Bold))
                     p.drawText(QRectF(box.left() + 34 * sc, cy - 20 * sc, 46 * sc, 40 * sc),
                                Qt.AlignVCenter | Qt.AlignLeft, str(s["cycle"]).zfill(2))
@@ -1012,18 +1045,18 @@ def _try_run_pyside_overlay(engine):
                             glow_round_rect(p, tr, 13 * sc, ac, layers=4)
                             ac_top = mix_qcol(ac, QColor(255, 255, 255), 0.25, 255)
                             ac_bot = mix_qcol(ac, QColor(140, 175, 225), 0.14, 255)
-                            glass_rect(p, tr, 13 * sc, ac_top, ac_bot, QColor(255, 255, 255), 210, 1.2 * sc)
+                            glass_rect(p, tr, tile_r * sc, ac_top, ac_bot, QColor(255, 255, 255), 210, 1.2 * sc)
                             p.setPen(on_ac)
                         else:
                             t1 = mix_qcol(cd, QColor(255, 255, 255), 0.12, 200)
                             t2 = mix_qcol(cd, QColor(0, 0, 0), 0.18, 210)
-                            glass_rect(p, tr, 13 * sc, t1, t2, QColor(200, 215, 240), 75, 0.9 * sc)
+                            glass_rect(p, tr, tile_r * sc, t1, t2, QColor(200, 215, 240), 75, 0.9 * sc)
                             p.setPen(QColor(242, 245, 250) if it["next"] else QColor(152, 160, 178))
                         p.setFont(QFont("Malgun Gothic", fs, QFont.Bold))
                         p.drawText(tr, Qt.AlignCenter, txt)
 
                 # 우측 미니멀 ⇄ / ≡ / ×
-                p.setPen(QColor(218, 224, 238))
+                p.setPen(txt_main)
                 p.setFont(QFont("Malgun Gothic", 12 * sc, QFont.Bold))
                 p.drawText(QRectF(box.right() - 88 * sc, cy - 16 * sc, 26 * sc, 32 * sc), Qt.AlignCenter, "⇄")
                 p.setFont(QFont("Malgun Gothic", 13 * sc, QFont.Bold))
@@ -1071,7 +1104,7 @@ def _try_run_pyside_overlay(engine):
                     p.setPen(Qt.NoPen)
                     p.setBrush(dot_c)
                     p.drawEllipse(QPointF(cbox.left() + 13 * sc, cbox.center().y()), 3.5 * sc, 3.5 * sc)
-                    p.setPen(QColor(246, 248, 252))
+                    p.setPen(txt_main)
                     p.setFont(QFont("Malgun Gothic", 9 * sc, QFont.Bold))
                     p.drawText(QRectF(cbox.left() + 22 * sc, cbox.top(), cbox.width() - 26 * sc, cbox.height()),
                                Qt.AlignVCenter | Qt.AlignLeft, str(s["cycle"]).zfill(2))
@@ -1080,7 +1113,7 @@ def _try_run_pyside_overlay(engine):
                 for (bx, sym) in ((w - 104 * sc, "⇄"), (w - 74 * sc, "≡"), (w - 44 * sc, "×")):
                     br = QRectF(bx, 12 * sc, 24 * sc, 22 * sc)
                     glass_rect(p, br, 8 * sc, surf_top, surf_bot, rim, 130, 0.9 * sc, shine=False)
-                    p.setPen(QColor(235, 239, 246))
+                    p.setPen(txt_main)
                     p.setFont(QFont("Malgun Gothic", 10 * sc, QFont.Bold))
                     p.drawText(br, Qt.AlignCenter, sym)
 
@@ -1151,7 +1184,7 @@ def _try_run_pyside_overlay(engine):
                     p.setPen(Qt.NoPen)
                     p.setBrush(dot_c)
                     p.drawEllipse(QPointF(cbox.left() + 14 * sc, cbox.center().y()), 3.5 * sc, 3.5 * sc)
-                    p.setPen(QColor(246, 248, 252))
+                    p.setPen(txt_main)
                     p.setFont(QFont("Malgun Gothic", 9 * sc, QFont.Bold))
                     p.drawText(QRectF(cbox.left() + 22 * sc, cbox.top(), cbox.width() - 26 * sc, cbox.height()),
                                Qt.AlignVCenter | Qt.AlignLeft, str(s["cycle"]).zfill(2))
@@ -1163,7 +1196,7 @@ def _try_run_pyside_overlay(engine):
                     glow_round_rect(p, nbox, 13 * sc, rim, layers=3)
                     glass_rect(p, nbox, 13 * sc, surf_top, surf_bot, rim, 195, 1.2 * sc)
                     nfs = (12 if len(next_txt) <= 2 else (10 if len(next_txt) <= 4 else 9)) * sc
-                    p.setPen(QColor(246, 248, 252))
+                    p.setPen(txt_main)
                     p.setFont(QFont("Malgun Gothic", nfs, QFont.Bold))
                     p.drawText(nbox, Qt.AlignCenter, next_txt)
 
@@ -1171,7 +1204,7 @@ def _try_run_pyside_overlay(engine):
                 for (bx, by, sym) in ((14 * sc, 14 * sc, "≡"), (14 * sc, h - 40 * sc, "⇄"), (w - 40 * sc, 14 * sc, "×")):
                     br = QRectF(bx, by, 26 * sc, 26 * sc)
                     glass_rect(p, br, 9 * sc, surf_top, surf_bot, rim, 140, 1.0 * sc, shine=False)
-                    p.setPen(QColor(235, 239, 246))
+                    p.setPen(txt_main)
                     p.setFont(QFont("Malgun Gothic", 11 * sc, QFont.Bold))
                     p.drawText(br, Qt.AlignCenter, sym)
 
@@ -1181,7 +1214,7 @@ def _try_run_pyside_overlay(engine):
                 p.setPen(QPen(QColor(rim.red(), rim.green(), rim.blue(), 190), 1.0))
                 p.setBrush(QColor(12, 16, 26, 232))
                 p.drawRoundedRect(tbox, 10 * sc, 10 * sc)
-                p.setPen(QColor(246, 248, 252))
+                p.setPen(txt_main)
                 p.setFont(QFont("Malgun Gothic", 9 * sc, QFont.Bold))
                 p.drawText(tbox, Qt.AlignCenter, f"투명도 {pct}%")
 
@@ -2029,6 +2062,9 @@ class JsApi:
                 st_mode = "ring"
             if st_mode in ("dock", "ribbon", "ring"):
                 self._engine.settings["overlay_style"] = st_mode
+            sk = str(new_settings.get("ui_skin", "default")).lower()
+            if sk in ("default", "scifi", "light", "pixel", "wood"):
+                self._engine.settings["ui_skin"] = sk
             for k in ("ui_accent", "ui_bg", "ui_card"):
                 v = str(new_settings.get(k, "")).strip()
                 if re.fullmatch(r"#[0-9a-fA-F]{6}", v):
@@ -2413,6 +2449,236 @@ MAIN_HTML = r"""<!DOCTYPE html>
     width: 36px; height: 28px; padding: 0; border: 0; border-radius: 8px;
     background: transparent; cursor: pointer;
   }
+
+  /* ===================== UI SKIN SYSTEM (v1.2.0) ===================== */
+
+  /* 1) SF 택티컬 HUD (chamfered corners + blueprint grid + cyan neon rim) */
+  body[data-skin="scifi"] {
+    --ground: #070B10;
+    --card: #0D1622;
+    --fill: #132133;
+    --rim: rgba(0, 229, 255, 0.52);
+    --glow: rgba(0, 229, 255, 0.24);
+    --text: #E8F8FF;
+    --quiet: #7BA6BF;
+    --faint: #4B6E85;
+    --key: #00E5FF;
+    --on-key: #051018;
+    background-image:
+      linear-gradient(rgba(0, 229, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 229, 255, 0.045) 1px, transparent 1px),
+      radial-gradient(circle at 86% 10%, rgba(0, 229, 255, 0.20), transparent 46%);
+    background-size: 28px 28px, 28px 28px, 100% 100%;
+    font-family: "Consolas", "Pretendard", "Malgun Gothic", monospace;
+  }
+  body[data-skin="scifi"] .card,
+  body[data-skin="scifi"] .hero,
+  body[data-skin="scifi"] .tile,
+  body[data-skin="scifi"] .btn {
+    border-radius: 4px;
+    clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  }
+  body[data-skin="scifi"] .nav { border-radius: 4px; }
+  body[data-skin="scifi"] .nav button { border-radius: 2px; }
+  body[data-skin="scifi"] .cycle-num { letter-spacing: 0.06em; color: #00E5FF; text-shadow: 0 0 16px rgba(0,229,255,0.45); }
+
+  /* 2) 미니멀 화이트 (pearl daylight frosted glass + airy shadows) */
+  body[data-skin="light"] {
+    --ground: #F2F4F8;
+    --card: #FFFFFF;
+    --fill: #ECEFF5;
+    --rim: rgba(20, 24, 38, 0.09);
+    --glow: rgba(255, 122, 158, 0.18);
+    --line: rgba(20, 24, 38, 0.08);
+    --text: #1A1E28;
+    --quiet: #646D82;
+    --faint: #9AA3B8;
+    --key: #FF6B94;
+    --on-key: #FFFFFF;
+    --green: #12A368;
+    --green-bg: rgba(18, 163, 104, 0.12);
+    --red: #DF3E4C;
+    --red-bg: rgba(223, 62, 76, 0.12);
+    background:
+      radial-gradient(circle at 86% 8%, rgba(255, 122, 158, 0.16), transparent 44%),
+      radial-gradient(circle at 12% 88%, rgba(120, 150, 255, 0.12), transparent 42%),
+      #F2F4F8;
+  }
+  body[data-skin="light"] .card,
+  body[data-skin="light"] .hero,
+  body[data-skin="light"] .nav {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(20, 24, 38, 0.08);
+    box-shadow: 0 10px 28px rgba(20, 24, 38, 0.06);
+  }
+  body[data-skin="light"] .pill { background: rgba(20, 24, 38, 0.06); color: #363C4A; }
+  body[data-skin="light"] .tile { background: #F0F2F7; border-color: rgba(20, 24, 38, 0.06); color: #646D82; }
+  body[data-skin="light"] .tile.next { color: #1A1E28; }
+  body[data-skin="light"] .tile.current { background: var(--key); color: #FFFFFF; border-color: transparent; box-shadow: 0 10px 22px rgba(255, 107, 148, 0.34); }
+  body[data-skin="light"] .btn { background: #ECEFF5; color: #1A1E28; }
+  body[data-skin="light"] .btn.primary { background: var(--key); color: #FFFFFF; box-shadow: 0 6px 16px rgba(255, 107, 148, 0.28); }
+  body[data-skin="light"] .input,
+  body[data-skin="light"] select { background: #F5F7FB; color: #1A1E28; border-color: rgba(20, 24, 38, 0.12); }
+
+  /* 3) 레트로 픽셀 (stepped pixel borders + hard arcade shadows + CRT scanlines) */
+  body[data-skin="pixel"] {
+    --ground: #120E1D;
+    --card: #1F1830;
+    --fill: #2E2447;
+    --rim: #FFD166;
+    --glow: rgba(255, 209, 102, 0.22);
+    --text: #FFF8E7;
+    --quiet: #C2B5DC;
+    --faint: #7E70A0;
+    --key: #FF5D8F;
+    --on-key: #120E1D;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 2px, transparent 2px, transparent 4px);
+    background-color: #120E1D;
+    font-family: "Malgun Gothic", "Consolas", monospace;
+  }
+  body[data-skin="pixel"] .card,
+  body[data-skin="pixel"] .hero,
+  body[data-skin="pixel"] .nav,
+  body[data-skin="pixel"] .tile,
+  body[data-skin="pixel"] .row,
+  body[data-skin="pixel"] .btn,
+  body[data-skin="pixel"] .input,
+  body[data-skin="pixel"] select,
+  body[data-skin="pixel"] .pill,
+  body[data-skin="pixel"] .status-pill,
+  body[data-skin="pixel"] .progress-track,
+  body[data-skin="pixel"] .progress-fill {
+    border-radius: 0px !important;
+  }
+  body[data-skin="pixel"] .card,
+  body[data-skin="pixel"] .hero {
+    border: 3px solid #FFD166;
+    box-shadow: 5px 5px 0px #0A0712;
+  }
+  body[data-skin="pixel"] .tile {
+    border: 2px solid #594680;
+    box-shadow: 3px 3px 0px #0A0712;
+  }
+  body[data-skin="pixel"] .tile.current {
+    background: #FF5D8F;
+    color: #120E1D;
+    border: 3px solid #FFD166;
+    box-shadow: 4px 4px 0px #0A0712;
+    transform: translate(-1px, -2px);
+  }
+  body[data-skin="pixel"] .btn {
+    border: 2px solid #6F59A0;
+    box-shadow: 3px 3px 0px #0A0712;
+  }
+  body[data-skin="pixel"] .btn.primary {
+    background: #FFD166;
+    color: #120E1D;
+    border: 2px solid #FFF8E7;
+  }
+
+  /* 4) 우드 크래프트 (나무 토막 느낌 · carved oak/walnut woodgrain) */
+  body[data-skin="wood"] {
+    --ground: #1F140D;
+    --card: #332115;
+    --fill: #452D1D;
+    --rim: rgba(232, 180, 108, 0.55);
+    --glow: rgba(232, 180, 108, 0.20);
+    --line: rgba(245, 224, 190, 0.14);
+    --text: #F7ECDC;
+    --quiet: #C9AF8E;
+    --faint: #8F7558;
+    --key: #E5A95C;
+    --on-key: #22140B;
+    --green: #8AD97B;
+    --green-bg: rgba(138, 217, 123, 0.16);
+    background-image:
+      repeating-linear-gradient(92deg, rgba(255, 218, 168, 0.025) 0px, rgba(255, 218, 168, 0.025) 3px, transparent 3px, transparent 14px),
+      repeating-linear-gradient(88deg, rgba(0, 0, 0, 0.18) 0px, rgba(0, 0, 0, 0.18) 2px, transparent 2px, transparent 22px),
+      radial-gradient(circle at 80% 10%, rgba(229, 169, 92, 0.16), transparent 48%);
+    background-color: #1F140D;
+  }
+  body[data-skin="wood"] .card,
+  body[data-skin="wood"] .hero {
+    background-image:
+      repeating-linear-gradient(2deg, rgba(255, 224, 178, 0.035) 0px, rgba(255, 224, 178, 0.035) 2px, transparent 2px, transparent 10px),
+      linear-gradient(170deg, #3F291A 0%, #2C1B11 100%);
+    border: 2px solid #6E4B30;
+    box-shadow: inset 0 2px 0 rgba(255, 224, 178, 0.16), inset 0 -3px 0 rgba(0, 0, 0, 0.35), 0 10px 22px rgba(0,0,0,0.42);
+    border-radius: 18px;
+  }
+  body[data-skin="wood"] .nav {
+    background: #281910;
+    border: 2px solid #6E4B30;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.38);
+  }
+  body[data-skin="wood"] .nav button.active {
+    background: linear-gradient(180deg, #F0BC73 0%, #CC8F42 100%);
+    color: #21130A;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 3px 0 #7E5120;
+  }
+  body[data-skin="wood"] .tile {
+    background: linear-gradient(180deg, #563824 0%, #3E2718 100%);
+    border: 2px solid #7C5537;
+    box-shadow: inset 0 2px 0 rgba(255, 228, 186, 0.16), 0 4px 0 #1B1008;
+    color: #E5CFAF;
+    border-radius: 13px;
+  }
+  body[data-skin="wood"] .tile.current {
+    background: linear-gradient(180deg, #F6C97E 0%, #D4933E 100%);
+    color: #21130A;
+    border: 2px solid #FFE2A8;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.55), 0 5px 0 #82521D, 0 0 20px rgba(229, 169, 92, 0.35);
+    transform: translateY(-2px);
+  }
+  body[data-skin="wood"] .btn {
+    background: linear-gradient(180deg, #563824 0%, #3F2819 100%);
+    border: 1.5px solid #7C5537;
+    box-shadow: 0 3px 0 #1B1008, inset 0 1px 0 rgba(255, 228, 186, 0.14);
+    color: #F7ECDC;
+  }
+  body[data-skin="wood"] .btn.primary {
+    background: linear-gradient(180deg, #F0BC73 0%, #CC8F42 100%);
+    color: #21130A;
+    border: 1.5px solid #FFE2A8;
+    box-shadow: 0 3px 0 #7E5120, inset 0 1px 0 rgba(255,255,255,0.5);
+  }
+  body[data-skin="wood"] .row {
+    background: #3D2719;
+    border: 1px solid #634229;
+  }
+  body[data-skin="wood"] .progress-track {
+    background: #22140B;
+    border: 1px solid #6E4B30;
+  }
+  body[data-skin="wood"] .progress-fill {
+    background: linear-gradient(90deg, #D4933E, #F6C97E);
+    box-shadow: 0 0 10px rgba(229, 169, 92, 0.45);
+  }
+  body[data-skin="wood"] .cycle-num {
+    color: #F6C97E;
+    text-shadow: 0 3px 0 #1B1008;
+  }
+  .skin-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  @media (max-width: 780px) { .skin-grid { grid-template-columns: repeat(3, 1fr); } }
+  .skin-card {
+    appearance: none;
+    border: 1.5px solid var(--line);
+    background: var(--fill);
+    color: var(--text);
+    border-radius: 13px;
+    padding: 11px 8px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-align: center;
+    transition: transform 120ms ease, border-color 140ms ease;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .skin-card:hover { transform: translateY(-2px); border-color: var(--rim); }
+  .skin-card.active { border-color: var(--key); box-shadow: 0 0 14px var(--glow); }
+  .skin-swatch { width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.22); }
 </style>
 </head>
 <body>
@@ -2420,7 +2686,7 @@ MAIN_HTML = r"""<!DOCTYPE html>
   <header class="topbar">
     <div class="brand">
       <h1>사이클</h1>
-      <span>콤보 어시스트 v1.1</span>
+      <span>콤보 어시스트 v1.2</span>
     </div>
     <div id="statusPill" class="status-pill"><span class="dot"></span><span id="statusText">실시간 감지 중</span></div>
   </header>
@@ -2554,12 +2820,31 @@ MAIN_HTML = r"""<!DOCTYPE html>
   <section id="tab-settings" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
     <div class="card">
       <div class="card-head">
-        <h3 class="card-title">UI 색상 커스터마이징</h3>
+        <h3 class="card-title">UI 스킨 선택</h3>
         <div style="display:flex;gap:8px;">
           <button class="btn sm" onclick="resetThemeColors()">기본값 복원</button>
           <button class="btn sm primary" onclick="saveSettings()">설정 저장</button>
         </div>
       </div>
+      <div class="skin-grid" id="skinGrid">
+        <button class="skin-card" data-skin-btn="default" onclick="pickSkin('default')">
+          <span class="skin-swatch" style="background:linear-gradient(135deg,#FF7A9E,#1F1419);"></span>기본 (네온)
+        </button>
+        <button class="skin-card" data-skin-btn="scifi" onclick="pickSkin('scifi')">
+          <span class="skin-swatch" style="background:linear-gradient(135deg,#00E5FF,#0D1622);border-radius:2px;"></span>SF HUD
+        </button>
+        <button class="skin-card" data-skin-btn="light" onclick="pickSkin('light')">
+          <span class="skin-swatch" style="background:linear-gradient(135deg,#FFFFFF,#FF6B94);"></span>미니멀 화이트
+        </button>
+        <button class="skin-card" data-skin-btn="pixel" onclick="pickSkin('pixel')">
+          <span class="skin-swatch" style="background:linear-gradient(135deg,#FFD166,#FF5D8F);border-radius:0;"></span>레트로 픽셀
+        </button>
+        <button class="skin-card" data-skin-btn="wood" onclick="pickSkin('wood')">
+          <span class="skin-swatch" style="background:linear-gradient(135deg,#E5A95C,#3F291A);"></span>우드 크래프트
+        </button>
+      </div>
+      <div style="height:1px;background:var(--line);margin:4px 0;"></div>
+      <div style="font-size:13px;font-weight:700;color:var(--text);">세부 색상 커스터마이징</div>
       <div>
         <div style="font-size:12.5px;color:var(--quiet);margin-bottom:8px;">빠른 프리셋</div>
         <div class="swatches">
@@ -2617,7 +2902,7 @@ MAIN_HTML = r"""<!DOCTYPE html>
       <div class="card-head">
         <div>
           <h3 class="card-title">프로그램 업데이트</h3>
-          <div class="card-sub" id="updStatusText">현재 버전 v1.1.0 · GitHub 자동 확인 지원</div>
+          <div class="card-sub" id="updStatusText">현재 버전 v1.2.0 · GitHub 자동 확인 지원</div>
         </div>
         <div style="display:flex;gap:8px;">
           <button class="btn sm" onclick="checkUpdateUI(false)">업데이트 확인</button>
@@ -2664,7 +2949,36 @@ function contrastText(hex) {
   const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   return lum > 0.6 ? "#101114" : "#F8F9FB";
 }
+let currentSkin = "default";
+function setSkinUI(skin) {
+  const valid = ["default", "scifi", "light", "pixel", "wood"];
+  currentSkin = valid.includes(skin) ? skin : "default";
+  if (currentSkin === "default") document.body.removeAttribute("data-skin");
+  else document.body.setAttribute("data-skin", currentSkin);
+  document.querySelectorAll("[data-skin-btn]").forEach(b => {
+    b.classList.toggle("active", b.dataset.skinBtn === currentSkin);
+  });
+}
+function pickSkin(skin) {
+  setSkinUI(skin);
+  // 스킨 전용 스타일이 깔끔하게 드러나도록 inline 오버라이드 초기화 (기본 스킨만 커스텀 컬러 적용)
+  const hero = document.querySelector(".hero");
+  const root = document.documentElement.style;
+  if (skin === "default") {
+    applyTheme(
+      document.getElementById("setColorAccent").value,
+      document.getElementById("setColorBg").value,
+      document.getElementById("setColorCard").value
+    );
+  } else {
+    ["--key","--on-key","--ground","--card","--fill","--rim","--glow"].forEach(k => root.removeProperty(k));
+    if (hero) hero.style.background = "";
+  }
+  toast("스킨 미리보기 중! 설정 저장을 눌러 확정하세요");
+}
+
 function applyTheme(accent, bg, card) {
+  if (currentSkin !== "default") return;
   const a = /^#[0-9a-f]{6}$/i.test(accent || "") ? accent : "#F4F5F7";
   const b = /^#[0-9a-f]{6}$/i.test(bg || "") ? bg : "#0B0C0F";
   const c = /^#[0-9a-f]{6}$/i.test(card || "") ? card : "#15171C";
@@ -2698,18 +3012,27 @@ function applyPreset(accent, bg, card) {
   applyTheme(accent, bg, card);
 }
 function resetThemeColors() {
+  setSkinUI("default");
   applyPreset("#FF7A9E", "#120B0E", "#1F1419");
-  toast("기본 색상(로즈)으로 복원됐어요 (저장 버튼을 눌러 적용하세요)");
+  toast("기본 스킨(로즈 네온)으로 복원됐어요 (저장 버튼을 눌러 적용하세요)");
 }
 
 let lastThemeKey = "";
 function renderState(s) {
   if (!s) return;
   state = s;
-  const tKey = `${s.settings.ui_accent}|${s.settings.ui_bg}|${s.settings.ui_card}`;
+  const tKey = `${s.settings.ui_skin || "default"}|${s.settings.ui_accent}|${s.settings.ui_bg}|${s.settings.ui_card}`;
   if (activeTab !== "settings" && tKey !== lastThemeKey) {
     lastThemeKey = tKey;
-    applyTheme(s.settings.ui_accent, s.settings.ui_bg, s.settings.ui_card);
+    setSkinUI(s.settings.ui_skin || "default");
+    if (currentSkin === "default") {
+      applyTheme(s.settings.ui_accent, s.settings.ui_bg, s.settings.ui_card);
+    } else {
+      const root = document.documentElement.style;
+      ["--key","--on-key","--ground","--card","--fill","--rim","--glow"].forEach(k => root.removeProperty(k));
+      const hero = document.querySelector(".hero");
+      if (hero) hero.style.background = "";
+    }
   }
   document.getElementById("statusPill").classList.toggle("paused", s.paused);
   document.getElementById("statusText").textContent = s.paused ? "일시정지" : "실시간 감지 중";
@@ -2925,7 +3248,8 @@ function loadSettingsUI() {
   document.getElementById("setShowProg").checked = !!st.overlay_show_progress;
   const normStyle = st.overlay_style === "ribbon" ? "ribbon" : ((st.overlay_style === "ring" || st.overlay_style === "focus") ? "ring" : "dock");
   document.getElementById("setOverlayStyle").value = normStyle;
-  document.getElementById("setColorAccent").value = st.ui_accent || "#F4F5F7";
+  setSkinUI(st.ui_skin || "default");
+  document.getElementById("setColorAccent").value = st.ui_accent || "#FF7A9E";
   document.getElementById("setColorBg").value = st.ui_bg || "#0B0C0F";
   document.getElementById("setColorCard").value = st.ui_card || "#15171C";
   applyTheme(st.ui_accent, st.ui_bg, st.ui_card);
@@ -2941,13 +3265,14 @@ async function saveSettings() {
     overlay_show_sequence: document.getElementById("setShowSeq").checked,
     overlay_show_progress: document.getElementById("setShowProg").checked,
     overlay_style: document.getElementById("setOverlayStyle").value,
+    ui_skin: currentSkin,
     ui_accent: document.getElementById("setColorAccent").value,
     ui_bg: document.getElementById("setColorBg").value,
     ui_card: document.getElementById("setColorCard").value,
   };
   const res = await api().save_settings(payload);
   if (!res.ok) { toast(res.error); return; }
-  lastThemeKey = `${payload.ui_accent}|${payload.ui_bg}|${payload.ui_card}`;
+  lastThemeKey = `${payload.ui_skin}|${payload.ui_accent}|${payload.ui_bg}|${payload.ui_card}`;
   applyTheme(payload.ui_accent, payload.ui_bg, payload.ui_card);
   renderState(res.state);
   toast("설정 저장됨! 색상도 오버레이에 바로 반영됐어요");
@@ -3232,7 +3557,7 @@ def main():
     ml, kl = start_listeners(engine)
     start_overlay_thread(engine)
 
-    win_title = "사이클 콤보 어시스트 v1.1"
+    win_title = "사이클 콤보 어시스트 v1.2"
     main_win = webview.create_window(
         win_title,
         html=MAIN_HTML,
