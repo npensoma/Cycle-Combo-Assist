@@ -68,8 +68,8 @@
 
 <img width="1463" height="1148" alt="Cap 2027-01-02 21-05-32-141" src="https://github.com/user-attachments/assets/6ac14cec-ef91-4386-888a-8db433fe29db" />
 
-1.3.1
-엑박,플스 패드 버튼 추가
+v1.3.0 ~ v1.3.1 · Xbox & PlayStation 패드 지원
+Xbox(A/B/X/Y/LB/RB/LT/RT) · PS(✕/○/□/△/L1/R1/L2/R2) 실시간 60Hz 감지, 콤보 편집 탭 패드 버튼 빠른 추가 팔레트(꾹 토글 포함), 연결 뱃지 자동 표시
 
 
 
