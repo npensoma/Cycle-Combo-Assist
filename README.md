@@ -4,13 +4,10 @@
 게임 중 콤보 순서와 진행률을 실시간으로 보여 주는 **초경량 · 네온 글래스 오버레이 보조 프로그램**입니다.  
 입력을 자동으로 실행하지 않으며, 사용자의 실제 키보드·마우스 입력을 감지해 안내만 합니다.
 
-<p align="center">
-  <img src="./preview.gif" alt="Cycle Combo Assist Preview" width="640" />
-</p>
 
----
+<img width="960" height="724" alt="preview_v1 6_captioned" src="https://github.com/user-attachments/assets/17495512-3f6a-48ba-b803-d86276f3e9b4" />
 
-<img width="660" height="310" alt="preview-2" src="https://github.com/user-attachments/assets/b9461c10-0e71-4ef6-a172-6f0341eac3ea" />
+
 
 
 ## ✨ 주요 기능
