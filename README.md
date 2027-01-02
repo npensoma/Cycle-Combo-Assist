@@ -1,4 +1,5 @@
 
+
 # 🌹 Cycle Combo Assist (사이클 콤보 어시스트) v1.1.0
 
 게임 중 콤보 순서와 진행률을 실시간으로 보여 주는 **초경량 · 네온 글래스 오버레이 보조 프로그램**입니다.  
@@ -9,7 +10,7 @@
 </p>
 
 ---
-
+<img width="640" height="290" alt="preview" src="https://github.com/user-attachments/assets/eba8bd71-d105-42dc-b7d7-92dc1a5cab58" />
 ## ✨ 주요 기능
 
 - **네온 글래스 웹 UI (`pywebview`)** — 둥근 유리 카드 · 6종 색상 프리셋(**로즈 기본 테마**) · 컬러 피커 직접 커스터마이징
