@@ -1,6 +1,5 @@
 
-
-# 🌹 Cycle Combo Assist (사이클 콤보 어시스트) v1.1.0
+# 🌹 Cycle Combo Assist (사이클 콤보 어시스트) v1.2.2
 
 게임 중 콤보 순서와 진행률을 실시간으로 보여 주는 **초경량 · 네온 글래스 오버레이 보조 프로그램**입니다.  
 입력을 자동으로 실행하지 않으며, 사용자의 실제 키보드·마우스 입력을 감지해 안내만 합니다.
@@ -53,6 +52,18 @@
 
 - **기존 사용자** : 프로그램을 켜면 2초 뒤 자동으로 최신 버전을 확인하고, 상단 배너의 **`지금 업데이트`** 버튼 한 번으로 교체됩니다.
 - **기존 데이터** : `세이브/` 폴더의 콤보·즐겨찾기·통계·설정은 그대로 유지됩니다.
+
+
+1.2.2 업데이트
+내가 만든 사이클을 코드로 만들어 간단하게 코드로 공유 할 수 있는 기능
+
+<img width="900" height="600" alt="Cap 2027-01-02 20-53-52-951" src="https://github.com/user-attachments/assets/a9839eac-c098-4ae7-8917-dbc56f42e320" />
+<img width="900" height="600" alt="Cap 2027-01-02 20-53-43-152" src="https://github.com/user-attachments/assets/2b510fb9-0319-4e70-8055-37b23ebb2a0c" />
+<img width="900" height="600" alt="Cap 2027-01-02 20-53-24-813" src="https://github.com/user-attachments/assets/70123a50-b413-4f07-be3c-02c915f877af" />
+
+
+
+
 
 바이러스 토탈 검사 결과
 <img width="1701" height="4086" alt="FireShot Capture 173 - VirusTotal - Home -  www virustotal com" src="https://github.com/user-attachments/assets/024d816d-6b11-4f7a-8893-ca7a50bdab8b" />
