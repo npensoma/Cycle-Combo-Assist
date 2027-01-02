@@ -29,8 +29,6 @@
 
 1. **Releases** 또는 저장소에서 **`Cycle_Combo_Assist_v1.1.0.zip`**을 받아 압축을 풉니다.
 2. **`Cycle_Combo_Assist.bat`**을 더블클릭합니다.
-   - Python이 없다면 [공식 사이트](https://www.python.org/downloads/)에서 설치해 주세요 (`Add Python to PATH` 체크 필수!)
-   - 최초 1회 필요한 패키지(`pywebview`, `pynput`, `PySide6`, `pillow`)를 **자동으로 설치**한 뒤, 다음부턴 검은 콘솔 창 없이 바로 실행됩니다.
 
 > 💡 **왜 `.exe` 대신 `.py` + `.bat`인가요?**  
 > PyInstaller `.exe` + 전역 키 감지(`pynput`) 조합은 백신 오탐이 흔합니다.  
