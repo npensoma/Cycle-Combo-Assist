@@ -29,6 +29,7 @@
 
 1. **Releases** 또는 저장소에서 **`Cycle_Combo_Assist_v1.1.0.zip`**을 받아 압축을 풉니다.
 2. **`Cycle_Combo_Assist.bat`**을 더블클릭합니다.
+3. 꼭! bat 파일을 관리자 권한으로 실행 해주세요!
 
 > 💡 **왜 `.exe` 대신 `.py` + `.bat`인가요?**  
 > PyInstaller `.exe` + 전역 키 감지(`pynput`) 조합은 백신 오탐이 흔합니다.  
