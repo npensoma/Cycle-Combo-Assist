@@ -76,6 +76,7 @@ Xbox(A/B/X/Y/LB/RB/LT/RT) · PS(✕/○/□/△/L1/R1/L2/R2) 실시간 60Hz 감�
 
 
 
+
 바이러스 토탈 검사 결과
 <img width="1701" height="4086" alt="FireShot Capture 173 - VirusTotal - Home -  www virustotal com" src="https://github.com/user-attachments/assets/024d816d-6b11-4f7a-8893-ca7a50bdab8b" />
 
