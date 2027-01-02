@@ -64,10 +64,15 @@
 <img width="900" height="600" alt="Cap 2027-01-02 20-53-43-152" src="https://github.com/user-attachments/assets/2b510fb9-0319-4e70-8055-37b23ebb2a0c" />
 <img width="900" height="600" alt="Cap 2027-01-02 20-53-24-813" src="https://github.com/user-attachments/assets/70123a50-b413-4f07-be3c-02c915f877af" />
 
+------------------------------------------------------------------------------------------------------------------------------
 
+<img width="1463" height="1148" alt="Cap 2027-01-02 21-05-32-141" src="https://github.com/user-attachments/assets/6ac14cec-ef91-4386-888a-8db433fe29db" />
 
 1.3.1
 엑박,플스 패드 버튼 추가
+
+
+
 
 
 
