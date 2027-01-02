@@ -49,7 +49,7 @@ PROFILE_FILE = os.path.join(SAVE_DIR, "combo_profiles.json")
 SETTINGS_FILE = os.path.join(SAVE_DIR, "app_settings.json")
 STATS_FILE = os.path.join(SAVE_DIR, "combo_stats.json")
 ICON_FILE = os.path.join(SAVE_DIR, "app_icon.ico")
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.2.2"
 UPDATE_VERSION_URL = "https://raw.githubusercontent.com/npensoma/Cycle-Combo-Assist/main/version.json"
 UPDATE_SCRIPT_URL = "https://raw.githubusercontent.com/npensoma/Cycle-Combo-Assist/main/main.py"
 
@@ -2036,6 +2036,53 @@ class JsApi:
                 pass
             return {"ok": False, "error": f"업데이트 실패: {ex}"}
 
+    def copy_text(self, text):
+        import subprocess
+        try:
+            subprocess.run(
+                ["clip"],
+                input=str(text).encode("utf-16-le"),
+                check=True,
+                creationflags=0x08000000 if os.name == "nt" else 0,
+            )
+            return {"ok": True}
+        except Exception:
+            return {"ok": False}
+
+    def encode_profile_code(self, game, name):
+        import base64, zlib
+        profs = self._engine.load_profiles()
+        val = profs.get(game, {}).get(name)
+        if not val:
+            return {"ok": False, "error": "프로필을 찾을 수 없어요."}
+        payload = json.dumps({"g": game, "n": name, "c": val}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        packed = base64.urlsafe_b64encode(zlib.compress(payload, 9)).decode("ascii").rstrip("=")
+        return {"ok": True, "code": f"CCA1:{packed}"}
+
+    def import_profile_code(self, raw_code):
+        import base64, zlib
+        s = str(raw_code or "").strip()
+        if not s.startswith("CCA1:"):
+            return {"ok": False, "error": "CCA1: 로 시작하는 올바른 공유 코드가 아니에요."}
+        body = s[5:].strip()
+        body += "=" * ((4 - len(body) % 4) % 4)
+        try:
+            raw = zlib.decompress(base64.urlsafe_b64decode(body.encode("ascii")))
+            obj = json.loads(raw.decode("utf-8"))
+            g = str(obj["g"]).strip()
+            n = str(obj["n"]).strip()
+            c = str(obj["c"]).strip()
+            if not g or not n or not c:
+                raise ValueError("empty")
+            parse_combo(c)
+        except Exception:
+            return {"ok": False, "error": "코드가 손상됐거나 형식이 맞지 않아요."}
+        with self._engine.lock:
+            profs = self._engine.load_profiles()
+            profs.setdefault(g, {})[n] = c
+            self._engine.save_profiles(profs)
+        return {"ok": True, "game": g, "name": n, "data": self.get_profiles_data()}
+
     def clear_recent_stats(self):
         with self._engine.lock:
             self._engine.stats["recent"] = []
@@ -2791,9 +2838,15 @@ MAIN_HTML = r"""<!DOCTYPE html>
         <h3 class="card-title">저장된 프로필</h3>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           <input class="input" id="profSearch" placeholder="검색..." style="max-width:165px;padding:7px 11px;">
+          <button class="btn sm primary" onclick="toggleCodeImport()">코드 입력</button>
           <button class="btn sm" onclick="profImport()">파일 불러오기</button>
           <button class="btn sm" onclick="profExportAll()">전체 내보내기</button>
         </div>
+      </div>
+      <div id="codeImportBar" class="hidden" style="display:flex;gap:8px;align-items:center;padding:10px;border-radius:13px;background:var(--fill);border:1px solid var(--rim);">
+        <input class="input" id="codeImportInput" placeholder="CCA1:... 공유 코드를 여기에 붙여넣으세요" style="flex:1;padding:8px 11px;">
+        <button class="btn sm primary" onclick="submitImportCode()">저장</button>
+        <button class="btn sm" onclick="toggleCodeImport()">닫기</button>
       </div>
       <div class="list" id="profList"></div>
     </div>
@@ -2902,7 +2955,7 @@ MAIN_HTML = r"""<!DOCTYPE html>
       <div class="card-head">
         <div>
           <h3 class="card-title">프로그램 업데이트</h3>
-          <div class="card-sub" id="updStatusText">현재 버전 v1.2.0 · GitHub 자동 확인 지원</div>
+          <div class="card-sub" id="updStatusText">현재 버전 v1.2.2 · GitHub 자동 확인 지원</div>
         </div>
         <div style="display:flex;gap:8px;">
           <button class="btn sm" onclick="checkUpdateUI(false)">업데이트 확인</button>
@@ -3164,7 +3217,28 @@ async function loadProfilesUI() {
     const act = document.createElement("div"); act.className = "row-actions";
     const applyBtn = document.createElement("button"); applyBtn.className = "btn sm primary"; applyBtn.textContent = "적용";
     applyBtn.onclick = async () => { const res = await api().load_profile(item.game, item.name); if (res.ok) { renderState(res.state); toast("적용됐어요"); } };
-    const shareBtn = document.createElement("button"); shareBtn.className = "btn sm"; shareBtn.textContent = "공유";
+    const codeBtn = document.createElement("button"); codeBtn.className = "btn sm"; codeBtn.textContent = "코드";
+    codeBtn.onclick = async () => {
+      const res = await api().encode_profile_code(item.game, item.name);
+      if (!res.ok) { toast(res.error || "코드 생성 실패"); return; }
+      const cp = await api().copy_text(res.code);
+      if (cp && cp.ok) {
+        toast("공유 코드 복사됨! 그대로 붙여넣어 공유하세요");
+      } else {
+        try {
+          await navigator.clipboard.writeText(res.code);
+          toast("공유 코드 복사됨! 그대로 붙여넣어 공유하세요");
+        } catch (e) {
+          const bar = document.getElementById("codeImportBar");
+          const inp = document.getElementById("codeImportInput");
+          bar.classList.remove("hidden");
+          inp.value = res.code;
+          inp.select();
+          toast("Ctrl+C로 복사하세요");
+        }
+      }
+    };
+    const shareBtn = document.createElement("button"); shareBtn.className = "btn sm"; shareBtn.textContent = "파일";
     shareBtn.onclick = async () => {
       const res = await api().export_profile(item.game, item.name);
       if (res.canceled) return;
@@ -3175,7 +3249,7 @@ async function loadProfilesUI() {
     favBtn.onclick = async () => { const res = await api().toggle_favorite(item.game, item.name); if (res.ok) { profilesCache = res.data; loadProfilesUI(); } };
     const delBtn = document.createElement("button"); delBtn.className = "btn sm danger"; delBtn.textContent = "삭제";
     delBtn.onclick = async () => { const res = await api().delete_profile(item.game, item.name); if (res.ok) { profilesCache = res.data; loadProfilesUI(); toast("삭제됨"); } };
-    act.append(applyBtn, shareBtn, favBtn, delBtn);
+    act.append(applyBtn, codeBtn, shareBtn, favBtn, delBtn);
     r.appendChild(act);
     el.appendChild(r);
   });
@@ -3190,6 +3264,26 @@ async function profSave() {
   renderState(res.state);
   loadProfilesUI();
   toast("프로필이 저장됐어요!");
+}
+
+function toggleCodeImport() {
+  const bar = document.getElementById("codeImportBar");
+  const inp = document.getElementById("codeImportInput");
+  bar.classList.toggle("hidden");
+  if (!bar.classList.contains("hidden")) inp.focus();
+}
+
+async function submitImportCode() {
+  const inp = document.getElementById("codeImportInput");
+  const val = inp.value.trim();
+  if (!val) { toast("공유 코드를 붙여넣어 주세요"); return; }
+  const res = await api().import_profile_code(val);
+  if (!res.ok) { toast(res.error || "불러오기 실패"); return; }
+  profilesCache = res.data;
+  inp.value = "";
+  document.getElementById("codeImportBar").classList.add("hidden");
+  loadProfilesUI();
+  toast(`[${res.game}] ${res.name} 저장 완료!`);
 }
 
 async function profExportAll() {
