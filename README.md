@@ -8,7 +8,7 @@
 > <img width="920" height="694" alt="preview_silver_v1 6" src="https://github.com/user-attachments/assets/3a82c7f1-57e1-4ab8-9efb-62ab180697dd" />
 
 <img width="836" height="171" alt="실팰 111122" src="https://github.com/user-attachments/assets/92aa8b6f-e9bf-457c-bae4-55248410a18d" />
-사이클을 하며 내가 추가한 노래로 리듬 게임을 해보자!
+리듬 게임 하듯 사이클을 굴려보자!
 
 ![preview_v1 6_captioned](preview_v1.6_captioned.gif)
 
